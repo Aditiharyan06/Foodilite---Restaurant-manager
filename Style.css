@@ -1,0 +1,781 @@
+
+// ==========================================
+// DINEFLOW - RESTAURANT MANAGEMENT SYSTEM
+// ==========================================
+
+// FOOD MENU DATA
+
+const foodItems = [
+
+    {
+        id: 1,
+        name: "Margherita Pizza",
+        category: "Pizza",
+        price: 249,
+        description: "Classic cheese pizza with fresh tomato.",
+        image: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600"
+    },
+
+    {
+        id: 2,
+        name: "Veg Supreme Pizza",
+        category: "Pizza",
+        price: 349,
+        description: "Loaded with fresh vegetables and cheese.",
+        image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600"
+    },
+
+    {
+        id: 3,
+        name: "Classic Burger",
+        category: "Burger",
+        price: 149,
+        description: "Crispy patty with fresh lettuce and sauce.",
+        image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600"
+    },
+
+    {
+        id: 4,
+        name: "Cheese Burger",
+        category: "Burger",
+        price: 199,
+        description: "Delicious burger with melted cheese.",
+        image: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=600"
+    },
+
+    {
+        id: 5,
+        name: "Paneer Butter Masala",
+        category: "Indian",
+        price: 279,
+        description: "Creamy paneer curry with Indian spices.",
+        image: "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=600"
+    },
+
+    {
+        id: 6,
+        name: "Veg Biryani",
+        category: "Indian",
+        price: 199,
+        description: "Aromatic rice with vegetables and spices.",
+        image: "https://images.unsplash.com/photo-1563379091339-03246963d96c?w=600"
+    },
+
+    {
+        id: 7,
+        name: "Cold Coffee",
+        category: "Drinks",
+        price: 99,
+        description: "Refreshing chilled coffee.",
+        image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600"
+    },
+
+    {
+        id: 8,
+        name: "Fresh Lemonade",
+        category: "Drinks",
+        price: 79,
+        description: "Fresh lemon drink with mint.",
+        image: "https://images.unsplash.com/photo-1513558161293-cdaf765edfd4?w=600"
+    },
+
+    {
+        id: 9,
+        name: "Chocolate Cake",
+        category: "Dessert",
+        price: 129,
+        description: "Rich chocolate cake with cream.",
+        image: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600"
+    },
+
+    {
+        id: 10,
+        name: "Ice Cream",
+        category: "Dessert",
+        price: 89,
+        description: "Delicious creamy ice cream.",
+        image: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=600"
+    }
+
+];
+
+
+// ==========================================
+// LOAD SAVED DATA
+// ==========================================
+
+function loadData(key) {
+
+    try {
+
+        const data = JSON.parse(localStorage.getItem(key));
+
+        return Array.isArray(data) ? data : [];
+
+    } catch (error) {
+
+        console.error("Storage loading error:", error);
+
+        return [];
+
+    }
+
+}
+
+let cart = loadData("dineflowCart");
+
+let orders = loadData("dineflowOrders");
+
+let selectedCategory = "All";
+
+
+// ==========================================
+// FORMAT CURRENCY
+// ==========================================
+
+function formatMoney(amount) {
+
+    return Number(amount).toLocaleString("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2
+    });
+
+}
+
+
+// ==========================================
+// DISPLAY FOOD MENU
+// ==========================================
+
+const foodList = document.getElementById("food-list");
+
+function displayFood() {
+
+    foodList.innerHTML = "";
+
+    const searchValue = document
+        .getElementById("search-food")
+        .value.toLowerCase()
+        .trim();
+
+    const filteredFood = foodItems.filter(food => {
+
+        const matchesCategory =
+            selectedCategory === "All" ||
+            food.category === selectedCategory;
+
+        const matchesSearch =
+            food.name.toLowerCase().includes(searchValue) ||
+            food.description.toLowerCase().includes(searchValue);
+
+        return matchesCategory && matchesSearch;
+
+    });
+
+    if (filteredFood.length === 0) {
+
+        foodList.innerHTML =
+            '<p class="empty">No food items found.</p>';
+
+        return;
+
+    }
+
+    filteredFood.forEach(food => {
+
+        const card = document.createElement("div");
+
+        card.className = "food-card";
+
+        const image = document.createElement("img");
+        image.src = food.image;
+        image.alt = food.name;
+        image.loading = "lazy";
+
+        image.onerror = function() {
+            image.style.display = "none";
+        };
+
+        const info = document.createElement("div");
+        info.className = "food-info";
+
+        const title = document.createElement("h3");
+        title.textContent = food.name;
+
+        const description = document.createElement("p");
+        description.textContent = food.description;
+
+        const bottom = document.createElement("div");
+        bottom.className = "food-bottom";
+
+        const price = document.createElement("span");
+        price.className = "food-price";
+        price.textContent = formatMoney(food.price);
+
+        const button = document.createElement("button");
+        button.className = "add-btn";
+        button.textContent = "Add to Cart";
+
+        button.addEventListener("click", function() {
+
+            addToCart(food.id);
+
+        });
+
+        bottom.appendChild(price);
+        bottom.appendChild(button);
+
+        info.appendChild(title);
+        info.appendChild(description);
+        info.appendChild(bottom);
+
+        card.appendChild(image);
+        card.appendChild(info);
+
+        foodList.appendChild(card);
+
+    });
+
+}
+
+
+// ==========================================
+// CATEGORY FILTER
+// ==========================================
+
+document.querySelectorAll(".category-btn").forEach(button => {
+
+    button.addEventListener("click", function() {
+
+        document.querySelectorAll(".category-btn").forEach(btn => {
+            btn.classList.remove("active");
+        });
+
+        this.classList.add("active");
+
+        selectedCategory = this.dataset.category;
+
+        displayFood();
+
+    });
+
+});
+
+
+// ==========================================
+// FOOD SEARCH
+// ==========================================
+
+document.getElementById("search-food")
+    .addEventListener("input", displayFood);
+
+
+// ==========================================
+// ADD FOOD TO CART
+// ==========================================
+
+function addToCart(id) {
+
+    const existingItem = cart.find(item => item.id === id);
+
+    if (existingItem) {
+
+        existingItem.quantity++;
+
+    } else {
+
+        cart.push({
+            id: id,
+            quantity: 1
+        });
+
+    }
+
+    saveCart();
+
+    displayCart();
+
+}
+
+
+// Save cart
+function saveCart() {
+
+    localStorage.setItem("dineflowCart", JSON.stringify(cart));
+
+}
+
+
+// ==========================================
+// DISPLAY CART
+// ==========================================
+
+function displayCart() {
+
+    const cartItems = document.getElementById("cart-items");
+
+    cartItems.innerHTML = "";
+
+    let subtotal = 0;
+
+    let totalQuantity = 0;
+
+    if (cart.length === 0) {
+
+        cartItems.innerHTML =
+            '<p class="empty">Your cart is empty.</p>';
+
+    }
+
+    cart.forEach(item => {
+
+        const food = foodItems.find(food => food.id === item.id);
+
+        if (!food || !Number.isInteger(item.quantity) || item.quantity < 1) {
+            return;
+        }
+
+        const itemTotal = food.price * item.quantity;
+
+        subtotal += itemTotal;
+
+        totalQuantity += item.quantity;
+
+        const row = document.createElement("div");
+
+        row.className = "cart-item";
+
+        const info = document.createElement("div");
+
+        const title = document.createElement("h3");
+
+        title.textContent = food.name;
+
+        const price = document.createElement("p");
+
+        price.textContent = formatMoney(itemTotal);
+
+        info.appendChild(title);
+        info.appendChild(price);
+
+        const actions = document.createElement("div");
+
+        actions.className = "cart-actions";
+
+        const minus = document.createElement("button");
+
+        minus.className = "qty-btn";
+
+        minus.textContent = "−";
+
+        minus.addEventListener("click", function() {
+
+            changeQuantity(item.id, -1);
+
+        });
+
+        const quantity = document.createElement("span");
+
+        quantity.textContent = item.quantity;
+
+        const plus = document.createElement("button");
+
+        plus.className = "qty-btn";
+
+        plus.textContent = "+";
+
+        plus.addEventListener("click", function() {
+
+            changeQuantity(item.id, 1);
+
+        });
+
+        const remove = document.createElement("button");
+
+        remove.className = "remove-btn";
+
+        remove.textContent = "Remove";
+
+        remove.addEventListener("click", function() {
+
+            removeFromCart(item.id);
+
+        });
+
+        actions.appendChild(minus);
+        actions.appendChild(quantity);
+        actions.appendChild(plus);
+        actions.appendChild(remove);
+
+        row.appendChild(info);
+        row.appendChild(actions);
+
+        cartItems.appendChild(row);
+
+    });
+
+    const deliveryFee = subtotal > 0 ? 40 : 0;
+
+    const grandTotal = subtotal + deliveryFee;
+
+    document.getElementById("subtotal").textContent =
+        formatMoney(subtotal);
+
+    document.getElementById("delivery-fee").textContent =
+        formatMoney(deliveryFee);
+
+    document.getElementById("grand-total").textContent =
+        formatMoney(grandTotal);
+
+    document.getElementById("cart-count").textContent =
+        totalQuantity;
+
+    document.getElementById("place-order").disabled =
+        cart.length === 0;
+
+}
+
+
+// ==========================================
+// CHANGE QUANTITY
+// ==========================================
+
+function changeQuantity(id, change) {
+
+    cart = cart.map(item => {
+
+        if (item.id === id) {
+
+            return {
+                ...item,
+                quantity: item.quantity + change
+            };
+
+        }
+
+        return item;
+
+    });
+
+    cart = cart.filter(item => item.quantity > 0);
+
+    saveCart();
+
+    displayCart();
+
+}
+
+
+// ==========================================
+// REMOVE FOOD FROM CART
+// ==========================================
+
+function removeFromCart(id) {
+
+    cart = cart.filter(item => item.id !== id);
+
+    saveCart();
+
+    displayCart();
+
+}
+
+
+// ==========================================
+// PLACE CUSTOMER ORDER
+// ==========================================
+
+document.getElementById("checkout-form")
+    .addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    if (cart.length === 0) {
+
+        alert("Please add food to your cart first.");
+
+        return;
+
+    }
+
+    const customerName =
+        document.getElementById("customer-name").value.trim();
+
+    const customerPhone =
+        document.getElementById("customer-phone").value.trim();
+
+    const customerAddress =
+        document.getElementById("customer-address").value.trim();
+
+    if (
+        !customerName ||
+        !/^[6-9]\d{9}$/.test(customerPhone) ||
+        !customerAddress
+    ) {
+
+        alert("Please enter valid customer details.");
+
+        return;
+
+    }
+
+    const subtotal = cart.reduce((total, item) => {
+
+        const food = foodItems.find(food => food.id === item.id);
+
+        return total + (food ? food.price * item.quantity : 0);
+
+    }, 0);
+
+    const deliveryFee = 40;
+
+    const grandTotal = subtotal + deliveryFee;
+
+    const orderItems = cart.map(item => {
+
+        const food = foodItems.find(food => food.id === item.id);
+
+        return {
+            name: food.name,
+            price: food.price,
+            quantity: item.quantity
+        };
+
+    });
+
+    const order = {
+
+        id: Date.now(),
+
+        customerName: customerName,
+
+        phone: customerPhone,
+
+        address: customerAddress,
+
+        items: orderItems,
+
+        total: grandTotal,
+
+        status: "Pending",
+
+        date: new Date().toLocaleString("en-IN")
+
+    };
+
+    orders.push(order);
+
+    localStorage.setItem("dineflowOrders", JSON.stringify(orders));
+
+    // Clear cart
+    cart = [];
+
+    saveCart();
+
+    displayCart();
+
+    updateAdminDashboard();
+
+    // Clear checkout form
+    this.reset();
+
+    // Show confirmation
+    const confirmation = document.getElementById("confirmation");
+
+    document.getElementById("confirmation-message").textContent =
+        "Thank you, " + customerName +
+        "! Your order #" + order.id +
+        " has been received. Total: " + formatMoney(grandTotal);
+
+    confirmation.classList.remove("hidden");
+
+    confirmation.scrollIntoView({ behavior: "smooth" });
+
+    alert("Your order has been placed successfully!");
+
+});
+
+
+// ==========================================
+// ADMIN DASHBOARD
+// ==========================================
+
+function updateAdminDashboard() {
+
+    const totalOrders = orders.length;
+
+    const pendingOrders = orders.filter(
+        order => order.status === "Pending"
+    ).length;
+
+    const completedOrders = orders.filter(
+        order => order.status === "Completed"
+    ).length;
+
+    const totalSales = orders.reduce((total, order) => {
+
+        return order.status === "Completed"
+            ? total + Number(order.total)
+            : total;
+
+    }, 0);
+
+    document.getElementById("total-orders").textContent =
+        totalOrders;
+
+    document.getElementById("pending-orders").textContent =
+        pendingOrders;
+
+    document.getElementById("completed-orders").textContent =
+        completedOrders;
+
+    document.getElementById("total-sales").textContent =
+        formatMoney(totalSales);
+
+    displayAdminOrders();
+
+}
+
+
+// ==========================================
+// DISPLAY CUSTOMER ORDERS
+// ==========================================
+
+function displayAdminOrders() {
+
+    const adminOrders = document.getElementById("admin-orders");
+
+    adminOrders.innerHTML = "";
+
+    if (orders.length === 0) {
+
+        adminOrders.innerHTML =
+            '<p class="empty">No orders received yet.</p>';
+
+        return;
+
+    }
+
+    orders.slice().reverse().forEach(order => {
+
+        const card = document.createElement("div");
+
+        card.className = "order-card";
+
+        const top = document.createElement("div");
+
+        top.className = "order-top";
+
+        const heading = document.createElement("h3");
+
+        heading.textContent = "Order #" + order.id;
+
+        const status = document.createElement("span");
+
+        status.className = "status";
+
+        status.textContent = order.status;
+
+        top.appendChild(heading);
+        top.appendChild(status);
+
+        const customer = document.createElement("p");
+
+        customer.textContent =
+            "Customer: " + order.customerName +
+            " | Phone: " + order.phone;
+
+        const address = document.createElement("p");
+
+        address.textContent = "Address: " + order.address;
+
+        const date = document.createElement("p");
+
+        date.textContent = "Date: " + order.date;
+
+        const items = document.createElement("p");
+
+        items.textContent = "Items: " + order.items.map(item =>
+            item.name + " x " + item.quantity
+        ).join(", ");
+
+        const total = document.createElement("p");
+
+        total.textContent = "Total: " + formatMoney(order.total);
+
+        const select = document.createElement("select");
+
+        ["Pending", "Preparing", "Completed", "Cancelled"]
+            .forEach(value => {
+
+                const option = document.createElement("option");
+
+                option.value = value;
+
+                option.textContent = value;
+
+                select.appendChild(option);
+
+            });
+
+        select.value = order.status;
+
+        select.addEventListener("change", function() {
+
+            updateOrderStatus(order.id, this.value);
+
+        });
+
+        card.appendChild(top);
+        card.appendChild(customer);
+        card.appendChild(address);
+        card.appendChild(date);
+        card.appendChild(items);
+        card.appendChild(total);
+        card.appendChild(select);
+
+        adminOrders.appendChild(card);
+
+    });
+
+}
+
+
+// ==========================================
+// UPDATE ORDER STATUS
+// ==========================================
+
+function updateOrderStatus(id, newStatus) {
+
+    orders = orders.map(order => {
+
+        if (order.id === id) {
+
+            return {
+                ...order,
+                status: newStatus
+            };
+
+        }
+
+        return order;
+
+    });
+
+    localStorage.setItem("dineflowOrders", JSON.stringify(orders));
+
+    updateAdminDashboard();
+
+}
+
+
+// ==========================================
+// INITIALIZE WEBSITE
+// ==========================================
+
+displayFood();
+
+displayCart();
+
+updateAdminDashboard();
